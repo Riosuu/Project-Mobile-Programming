@@ -10,17 +10,15 @@ import 'form_screen.dart';
 const String nomorHpBos = "6281546246287"; // Ganti dengan nomor asli (Format 62...)
 
 class DetailScreen extends StatefulWidget {
-  final Salad salad;
-  const DetailScreen({super.key, required this.salad});
+  final Prize prize;
+  const DetailScreen({super.key, required this.prize});
 
   @override
   State<DetailScreen> createState() => _DetailScreenState();
 }
 
 class _DetailScreenState extends State<DetailScreen> {
-  File? _imageFile;
-  String _cleanDescription = "";
-  String? _extractedSize;
+  bool _isRunningDraw = false;
 
   @override
   void initState() {

@@ -1,8 +1,35 @@
-# TODO: Build Installable APK for DD Kitchen App
+# TODO: Transformasi ke Aplikasi Undian Hadiah
 
-- [x] Install Flutter dependencies using `flutter pub get`
-- [x] Attempted APK build using `flutter build apk` - Failed due to Gradle timeout issues
-- [x] Installed Java JDK 21 to resolve build environment
-- [ ] Resolve Gradle exclusive access timeout issue (likely due to concurrent processes or network)
-- [ ] Retry APK build after fixing Gradle issues
-- [ ] Verify APK generation in build/app/outputs/apk/
+Status: 🚀 Dimulai
+
+## Step 1: Rebranding Dasar (Selesai: ✅)
+
+
+## Step 2: Model & Database (Selesai: ✅)
+
+
+## Step 3: Home Screen (Selesai: ✅)
+
+
+## Step 4: Form & Detail Screens (Selesai: ✅)
+
+
+## Step 5: New Screens (Selesai: [ ])
+- [ ] Create lib/screens/draw_screen.dart
+- [ ] Create lib/screens/participant_form.dart
+- [ ] Create lib/screens/winners_screen.dart
+
+## Step 6: Login/Splash Update (Selesai: [ ])
+- [ ] Minor UI updates
+
+## Step 7: Features & Polish (Selesai: [ ])
+- [ ] Add random draw logic
+- [ ] Test full flow: add prize → register → draw → winners
+- [ ] `flutter run` & build APK
+
+## Commands to Run:
+```
+flutter pub get
+flutter run
+```
+

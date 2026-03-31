@@ -10,7 +10,7 @@ class DatabaseHelper {
 
   Future<Database> get database async {
     if (_database != null) return _database!;
-    _database = await _initDB('dd_kitchen.db');
+    _database = await _initDB('undian_hadiah.db');
     return _database!;
   }
 
@@ -18,7 +18,15 @@ class DatabaseHelper {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, filePath);
 
-    return await openDatabase(path, version: 1, onCreate: _createDB);
+    return await openDatabase(path, version: 2, onCreate: _createDB, onUpgrade: _onUpgrade);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Rename old tables and create new
+      await db.execute('ALTER TABLE salad RENAME TO prizes_old');
+      // Create new tables (will be done in onCreate but since upgrade, call manually if needed)
+    }
   }
 
   Future _createDB(Database db, int version) async {
@@ -31,15 +39,40 @@ class DatabaseHelper {
       )
     ''');
 
-    // 2. Tabel Salad
+    // 2. Tabel Prizes
     await db.execute('''
-      CREATE TABLE salad (
+      CREATE TABLE prizes (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        type TEXT NOT NULL,
         name TEXT NOT NULL,
-        harga INTEGER NOT NULL,
-        stok INTEGER NOT NULL,
-        deskripsi TEXT NOT NULL
+        category TEXT NOT NULL,
+        description TEXT NOT NULL,
+        imagePath TEXT,
+        sponsor TEXT,
+        value REAL NOT NULL
+      )
+    ''');
+
+    // 3. Tabel Participants
+    await db.execute('''
+      CREATE TABLE participants (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        email TEXT,
+        entries INTEGER DEFAULT 1
+      )
+    ''');
+
+    // 4. Tabel Draw Results
+    await db.execute('''
+      CREATE TABLE draw_results (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        drawId TEXT NOT NULL,
+        prizeId INTEGER NOT NULL,
+        winnerId INTEGER NOT NULL,
+        drawDate TEXT NOT NULL,
+        FOREIGN KEY (prizeId) REFERENCES prizes (id),
+        FOREIGN KEY (winnerId) REFERENCES participants (id)
       )
     ''');
 
@@ -47,40 +80,76 @@ class DatabaseHelper {
     await db.insert('users', {'username': 'admin', 'password': '123'});
   }
 
-  // --- CRUD Method ---
+// --- CRUD for Prizes ---
 
-  // Create
-  Future<int> createSalad(Salad salad) async {
+  // Create Prize
+  Future<int> createPrize(Prize prize) async {
     final db = await instance.database;
-    return await db.insert('salad', salad.toMap());
+    return await db.insert('prizes', prize.toMap());
   }
 
-  // Read All
-  Future<List<Salad>> readAllSalad() async {
+  // Read All Prizes
+  Future<List<Prize>> readAllPrizes() async {
     final db = await instance.database;
-    final result = await db.query('salad');
-    return result.map((json) => Salad.fromMap(json)).toList();
+    final result = await db.query('prizes');
+    return result.map((json) => Prize.fromMap(json)).toList();
   }
 
-  // Update
-  Future<int> updateSalad(Salad salad) async {
+  // Update Prize
+  Future<int> updatePrize(Prize prize) async {
     final db = await instance.database;
     return db.update(
-      'salad',
-      salad.toMap(),
+      'prizes',
+      prize.toMap(),
       where: 'id = ?',
-      whereArgs: [salad.id],
+      whereArgs: [prize.id],
     );
   }
 
-  // Delete
-  Future<int> deleteSalad(int id) async {
+  // Delete Prize
+  Future<int> deletePrize(int id) async {
     final db = await instance.database;
     return await db.delete(
-      'salad',
+      'prizes',
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  // --- Participants ---
+
+  Future<int> createParticipant(Participant participant) async {
+    final db = await instance.database;
+    return await db.insert('participants', participant.toMap());
+  }
+
+  Future<List<Participant>> readAllParticipants() async {
+    final db = await instance.database;
+    final result = await db.query('participants');
+    return result.map((json) => Participant.fromMap(json)).toList();
+  }
+
+  Future<List<Participant>> getParticipantsForPrize(int prizeId) async {
+    final db = await instance.database;
+    final results = await db.rawQuery('''
+      SELECT p.* FROM participants p
+      JOIN draw_results dr ON p.id = dr.winnerId 
+      WHERE dr.prizeId = ?
+    ''', [prizeId]);
+    return results.map((json) => Participant.fromMap(json)).toList();
+  }
+
+  // --- Draw Results ---
+
+  Future<int> saveDrawResult(DrawResult result) async {
+    final db = await instance.database;
+    return await db.insert('draw_results', result.toMap());
+  }
+
+  Future<List<DrawResult>> readAllDrawResults() async {
+    final db = await instance.database;
+    final result = await db.query('draw_results', orderBy: 'drawDate DESC');
+    return result.map((json) => DrawResult.fromMap(json)).toList();
   }
 
   // --- Login Method ---

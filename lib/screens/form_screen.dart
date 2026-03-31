@@ -5,8 +5,8 @@ import '../db_helper.dart';
 import '../models.dart';
 
 class FormScreen extends StatefulWidget {
-  final Salad? salad; // Jika null = Mode Tambah, Jika ada data = Mode Edit
-  const FormScreen({super.key, this.salad});
+  final Prize? prize;
+  const FormScreen({super.key, this.prize});
 
   @override
   State<FormScreen> createState() => _FormScreenState();

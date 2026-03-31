@@ -17,14 +17,14 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'DD Kitchen',
+      title: 'Undian Hadiah',
       theme: ThemeData(
         colorScheme: const ColorScheme.light(
-          primary: Color(0xFFE91E63), // Soft pink
+          primary: Color(0xFFD32F2F), // Red for excitement
           onPrimary: Colors.white,
           primaryContainer: Color(0xFFFFEBEE), // Light pink container
           onPrimaryContainer: Color(0xFF880E4F), // Dark pink on container
-          secondary: Color(0xFF03DAC6), // Teal for more color
+          secondary: Color(0xFFFFB300), // Gold accent
           onSecondary: Colors.black,
           secondaryContainer: Color(0xFFE0F2F1), // Light teal container
           onSecondaryContainer: Color(0xFF00695C), // Dark teal on container
@@ -136,7 +136,7 @@ class MyApp extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE91E63), width: 2),
+            borderSide: const BorderSide(color: Color(0xFFD32F2F), width: 2),
           ),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
@@ -152,12 +152,12 @@ class MyApp extends StatelessWidget {
         bottomNavigationBarTheme: const BottomNavigationBarThemeData(
           backgroundColor: Colors.white,
           elevation: 8,
-          selectedItemColor: Color(0xFFE91E63),
+          selectedItemColor: Color(0xFFD32F2F),
           unselectedItemColor: Colors.grey,
         ),
         // Floating action button styling
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: Color(0xFFE91E63),
+          backgroundColor: Color(0xFFD32F2F),
           foregroundColor: Colors.white,
           elevation: 6,
         ),

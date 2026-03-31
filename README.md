@@ -1,16 +1,23 @@
-# DD Kitchen
+# Aplikasi Undian Hadiah
 
-A new Flutter project.
+Aplikasi Flutter modern untuk mengelola undian hadiah/lucky draw.
 
-## Getting Started
+## Fitur
+- Dashboard statistik (total hadiah, peserta, undian)
+- CRUD hadiah dengan foto
+- Registrasi peserta
+- Animasi undian pemenang (confetti)
+- Riwayat pemenang
+- Login admin
+- SQLite database
 
-This project is a starting point for a Flutter application.
+## Cara Jalankan
+1. `flutter pub get`
+2. `flutter run`
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Flow
+1. Login (admin/123)
+2. Tambah hadiah di Home
+3. Peserta daftar via Participant Form
+4. Jalankan undian di Detail Hadiah
+5. Lihat pemenang

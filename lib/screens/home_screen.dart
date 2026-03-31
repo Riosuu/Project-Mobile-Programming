@@ -17,59 +17,63 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   // Variabel Data
-  List<Salad> _allSalad = [];
-  List<Salad> _foundSalad = [];
+  List<Prize> _allPrizes = [];
+  List<Prize> _foundPrizes = [];
   bool _isLoading = true;
 
   // Variabel Dashboard
-  double _totalAssetValue = 0;
-  int _lowStockCount = 0;
+  double _totalPrizeValue = 0;
+  int _totalParticipants = 0;
+  int _pendingDraws = 0;
 
   @override
   void initState() {
     super.initState();
-    _refreshSaladList();
+    _refreshPrizeList();
   }
 
   // --- LOGIC DATABASE & DASHBOARD ---
 
-  Future<void> _refreshSaladList() async {
+  Future<void> _refreshPrizeList() async {
     setState(() => _isLoading = true);
-    final data = await DatabaseHelper.instance.readAllSalad();
+    final data = await DatabaseHelper.instance.readAllPrizes();
+    final participants = await DatabaseHelper.instance.readAllParticipants();
+    final draws = await DatabaseHelper.instance.readAllDrawResults();
 
     // Hitung Data Dashboard
     double totalValue = 0;
-    int lowStock = 0;
+    int totalParts = participants.length;
+    int pending = data.length - draws.length; // Prizes without draw
 
     for (var item in data) {
-      totalValue += (item.harga * item.stok); // Hitung total aset
-      if (item.stok < 5) lowStock++; // Hitung stok menipis
+      totalValue += item.value;
     }
 
     if (mounted) {
       setState(() {
-        _allSalad = data;
-        _foundSalad = data;
-        _totalAssetValue = totalValue;
-        _lowStockCount = lowStock;
+        _allPrizes = data;
+        _foundPrizes = data;
+        _totalPrizeValue = totalValue;
+        _totalParticipants = totalParts;
+        _pendingDraws = pending;
         _isLoading = false;
       });
     }
   }
 
   void _runFilter(String keyword) {
-    List<Salad> results = [];
+    List<Prize> results = [];
     if (keyword.isEmpty) {
-      results = _allSalad;
+      results = _allPrizes;
     } else {
-      results = _allSalad
+      results = _allPrizes
           .where((item) =>
-              item.type.toLowerCase().contains(keyword.toLowerCase()) ||
+              item.category.toLowerCase().contains(keyword.toLowerCase()) ||
               item.name.toLowerCase().contains(keyword.toLowerCase()))
           .toList();
     }
     setState(() {
-      _foundSalad = results;
+      _foundPrizes = results;
     });
   }
 
@@ -83,29 +87,29 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text("Urutkan Data", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              const Text("Urutkan Hadiah", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
               const SizedBox(height: 10),
               ListTile(
                 leading: const Icon(Icons.sort_by_alpha),
                 title: const Text("Nama (A-Z)"),
                 onTap: () {
-                  setState(() => _foundSalad.sort((a, b) => a.name.compareTo(b.name)));
+                  setState(() => _foundPrizes.sort((a, b) => a.name.compareTo(b.name)));
                   Navigator.pop(context);
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.monetization_on_outlined),
-                title: const Text("Harga (Termahal)"),
+                title: const Text("Nilai (Tertinggi)"),
                 onTap: () {
-                  setState(() => _foundSalad.sort((a, b) => b.harga.compareTo(a.harga)));
+                  setState(() => _foundPrizes.sort((a, b) => b.value.compareTo(a.value)));
                   Navigator.pop(context);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
-                title: const Text("Stok (Paling Sedikit)"),
+                leading: const Icon(Icons.category),
+                title: const Text("Kategori (A-Z)"),
                 onTap: () {
-                  setState(() => _foundSalad.sort((a, b) => a.stok.compareTo(b.stok)));
+                  setState(() => _foundPrizes.sort((a, b) => a.category.compareTo(b.category)));
                   Navigator.pop(context);
                 },
               ),
@@ -117,7 +121,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _logout() async {
-    // Tampilkan dialog konfirmasi
     final bool? shouldLogout = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -148,15 +151,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0).format(price);
   }
 
-  File? _getImageFromDescription(String description) {
-    RegExp imgExp = RegExp(r'\[Img: (.+)\]');
-    Match? imgMatch = imgExp.firstMatch(description);
-    if (imgMatch != null) {
-      String path = imgMatch.group(1)!;
-      File imgFile = File(path);
-      if (imgFile.existsSync()) return imgFile;
-    }
-    return null;
+  String? _getImagePathFromPrize(Prize prize) {
+    return prize.imagePath.isEmpty ? null : prize.imagePath;
   }
 
   String _getGreeting() {
@@ -167,14 +163,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return 'Selamat Malam';
   }
 
-  // --- WIDGET BUILDER ---
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest, // Soft background
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       
-      // Custom AppBar
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -194,7 +187,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const Text(
-                  "Admin Gudang",
+                  "Admin Undian",
                   style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ],
@@ -211,7 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
       body: Column(
         children: [
-          // --- 1. DASHBOARD SUMMARY SECTION ---
+          // DASHBOARD SUMMARY
           Container(
             padding: const EdgeInsets.all(20),
             decoration: const BoxDecoration(
@@ -220,53 +213,44 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: Column(
               children: [
-                // Horizontal Scroll untuk Summary Cards
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      // Card 1: Total Aset (Uang)
                       _buildSummaryCard(
-                        title: "Total Aset",
-                        value: _formatRupiah(_totalAssetValue),
-                        icon: Icons.monetization_on,
+                        title: "Total Nilai Hadiah",
+                        value: _formatRupiah(_totalPrizeValue),
+                        icon: Icons.card_giftcard,
                         color: Theme.of(context).colorScheme.primary,
                         textColor: Theme.of(context).colorScheme.onPrimary,
                       ),
                       const SizedBox(width: 12),
-
-                      // Card 2: Total Produk
                       _buildSummaryCard(
-                        title: "Total Salad",
-                        value: "${_foundSalad.length} Unit",
-                        icon: Icons.inventory_2,
+                        title: "Total Peserta",
+                        value: "$_totalParticipants Orang",
+                        icon: Icons.people,
                         color: Theme.of(context).colorScheme.secondary,
                         textColor: Theme.of(context).colorScheme.onSecondary,
                       ),
                       const SizedBox(width: 12),
-
-                      // Card 3: Alert Stok
                       _buildSummaryCard(
-                        title: "Stok Menipis",
-                        value: "$_lowStockCount Item",
-                        icon: Icons.warning_rounded,
-                        color: Theme.of(context).colorScheme.error,
-                        textColor: Theme.of(context).colorScheme.onError,
+                        title: "Undian Tertunda",
+                        value: "$_pendingDraws Hadiah",
+                        icon: Icons.casino,
+                        color: Theme.of(context).colorScheme.tertiary,
+                        textColor: Theme.of(context).colorScheme.onTertiary,
                       ),
                     ],
                   ),
                 ),
-                
                 const SizedBox(height: 20),
-
-                // Search Bar
                 TextField(
                   onChanged: (value) => _runFilter(value),
                   decoration: InputDecoration(
-                    hintText: "Cari Type / Nama...",
+                    hintText: "Cari nama / kategori hadiah...",
                     prefixIcon: const Icon(Icons.search, color: Colors.grey),
                     suffixIcon: IconButton(
-                      icon: const Icon(Icons.filter_list),
+                      icon: const Icon(Icons.tune),
                       onPressed: _showSortOptions,
                     ),
                     filled: true,
@@ -282,42 +266,47 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // --- 2. GRID LIST PRODUK ---
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
-                : _foundSalad.isEmpty
+                : _foundPrizes.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.search_off, size: 80, color: Colors.grey[300]),
+                            Icon(Icons.card_giftcard_outlined, size: 80, color: Colors.grey[300]),
                             const SizedBox(height: 10),
-                            Text("Belum ada data salad", style: TextStyle(color: Colors.grey[500])),
+                            Text("Belum ada hadiah", style: TextStyle(color: Colors.grey[500], fontSize: 16)),
+                            const SizedBox(height: 10),
+                            ElevatedButton(
+                              onPressed: _refreshPrizeList,
+                              child: const Text("Muat ulang"),
+                            ),
                           ],
                         ),
                       )
                     : GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 80), // Bottom padding buat FAB
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 80),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
-                          childAspectRatio: 0.7, // Card lebih tinggi
+                          childAspectRatio: 0.7,
                           crossAxisSpacing: 15,
                           mainAxisSpacing: 15,
                         ),
-                        itemCount: _foundSalad.length,
+                        itemCount: _foundPrizes.length,
                         itemBuilder: (context, index) {
-                          final salad = _foundSalad[index];
-                          File? imageFile = _getImageFromDescription(salad.deskripsi);
-                          bool isLowStock = salad.stok < 5;
+                          final prize = _foundPrizes[index];
+                          String? imagePath = _getImagePathFromPrize(prize);
+                          File? imageFile = imagePath != null ? File(imagePath) : null;
+                          bool hasWinner = false; // Check if has draw result
 
                           return GestureDetector(
                             onTap: () async {
                               await Navigator.push(
                                 context,
-                                MaterialPageRoute(builder: (context) => DetailScreen(salad: salad)),
+                                MaterialPageRoute(builder: (context) => DetailScreen(prize: prize)),
                               );
-                              _refreshSaladList();
+                              _refreshPrizeList();
                             },
                             child: Container(
                               decoration: BoxDecoration(
@@ -334,7 +323,6 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // --- Bagian Gambar ---
                                   Expanded(
                                     flex: 3,
                                     child: Stack(
@@ -343,30 +331,29 @@ class _HomeScreenState extends State<HomeScreen> {
                                           decoration: BoxDecoration(
                                             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                                             color: Colors.grey[200],
-                                            image: imageFile != null
+                                            image: imageFile != null && imageFile!.existsSync()
                                                 ? DecorationImage(
-                                                    image: FileImage(imageFile),
+                                                    image: FileImage(imageFile!),
                                                     fit: BoxFit.cover,
                                                   )
                                                 : null,
                                           ),
-                                          child: imageFile == null
-                                              ? const Center(child: Icon(Icons.image, size: 40, color: Colors.grey))
+                                          child: imageFile == null || !imageFile!.existsSync()
+                                              ? const Center(child: Icon(Icons.card_giftcard_outlined, size: 40, color: Colors.grey))
                                               : null,
                                         ),
-                                        // Badge Stok (Jika sedikit)
-                                        if (isLowStock)
+                                        if (!hasWinner)
                                           Positioned(
                                             top: 10,
                                             right: 10,
                                             child: Container(
                                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                               decoration: BoxDecoration(
-                                                color: Colors.red,
+                                                color: Colors.orange,
                                                 borderRadius: BorderRadius.circular(8),
                                               ),
                                               child: const Text(
-                                                "Sisa Sedikit!",
+                                                "Undian Belum",
                                                 style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
                                               ),
                                             ),
@@ -374,8 +361,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                       ],
                                     ),
                                   ),
-
-                                  // --- Bagian Info ---
                                   Expanded(
                                     flex: 2,
                                     child: Padding(
@@ -387,7 +372,6 @@ class _HomeScreenState extends State<HomeScreen> {
                                           Column(
                                             crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              // Badge Type
                                               Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                 decoration: BoxDecoration(
@@ -395,13 +379,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                                   borderRadius: BorderRadius.circular(4),
                                                 ),
                                                 child: Text(
-                                                  salad.type.toUpperCase(),
+                                                  prize.category.toUpperCase(),
                                                   style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.black54),
                                                 ),
                                               ),
                                               const SizedBox(height: 4),
                                               Text(
-                                                salad.name,
+                                                prize.name,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
@@ -412,7 +396,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
                                               Text(
-                                                _formatRupiah(salad.harga).replaceAll(",00", ""), // Hapus desimal
+                                                _formatRupiah(prize.value),
                                                 style: const TextStyle(
                                                   fontWeight: FontWeight.w800,
                                                   fontSize: 13,
@@ -420,8 +404,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 ),
                                               ),
                                               Text(
-                                                "Stok: ${salad.stok}",
-                                                style: TextStyle(fontSize: 11, color: isLowStock ? Colors.red : Colors.grey),
+                                                prize.sponsor.isEmpty ? "Sponsor" : prize.sponsor,
+                                                style: const TextStyle(fontSize: 11, color: Colors.grey),
                                               ),
                                             ],
                                           ),
@@ -439,23 +423,21 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
 
-      // FAB Kekinian (Floating Action Button)
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const FormScreen()),
           );
-          _refreshSaladList();
+          _refreshPrizeList();
         },
         backgroundColor: Theme.of(context).colorScheme.primary,
-        icon: Icon(Icons.add_shopping_cart, color: Theme.of(context).colorScheme.onPrimary),
-        label: Text("Tambah Stok", style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
+        icon: const Icon(Icons.add_gift),
+        label: Text("Tambah Hadiah", style: TextStyle(color: Theme.of(context).colorScheme.onPrimary)),
       ),
     );
   }
 
-  // Widget Helper untuk Kartu Summary
   Widget _buildSummaryCard({
     required String title,
     required String value,
@@ -464,7 +446,7 @@ class _HomeScreenState extends State<HomeScreen> {
     required Color textColor,
   }) {
     return Container(
-      width: 150, // Lebar fixed agar seragam
+      width: 150,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color,

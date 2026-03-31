@@ -1,5 +1,5 @@
-name: dd_kitchen
-description: Aplikasi Pendataan Stok DD Kitchen - Toko Salad.
+name: undian_hadiah
+description: Aplikasi Undian Hadiah Modern - Pendataan Hadiah & Peserta.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -19,8 +19,10 @@ dependencies:
   path: ^1.9.0
   shared_preferences: ^2.2.0
   intl: ^0.18.1           # Untuk format Rupiah
-  url_launcher: ^6.2.0    # Untuk WhatsApp
-  image_picker: ^1.0.7    # <-- TAMBAHKAN INI UNTUK FOTO
+  url_launcher: ^6.2.0    # Untuk share
+  image_picker: ^1.0.7    # Upload foto hadiah
+  uuid: ^4.5.0            # Generate draw IDs
+  confetti: ^0.7.0        # Animasi confetti untuk pemenang
 
 dev_dependencies:
   flutter_test:
